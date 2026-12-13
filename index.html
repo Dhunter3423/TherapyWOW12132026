@@ -22,7 +22,7 @@
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.4}
 button,select,input{font-family:inherit;font-size:13px;color:var(--ink)}
-.wrap{max-width:1500px;margin:0 auto;padding:16px 18px 60px}
+.wrap{max-width:none;margin:0;padding:10px 12px 40px}
 header.top{background:var(--card);border-radius:12px;box-shadow:var(--shadow);overflow:hidden}
 .top-in{display:flex;align-items:center;gap:18px;padding:14px 20px;flex-wrap:wrap}
 .brand{display:flex;align-items:center;gap:10px;min-width:0}
@@ -1276,10 +1276,12 @@ function basePay(g) { return g.l + g.nv - (g.pto || 0); }
 function laborCost(g) { return basePay(g) * (1 + load()); }
 function dlPct(g) { return div(laborCost(g), g.r); }
 function loadedMargin(g) { return div(g.r - laborCost(g), g.r); }
+function totalPay(g) { return g.l + g.nv; }
+function otShareOfPay(g) { return div(g.op, totalPay(g)); }
 function burdenTitle(g) {
-  return 'Base pay ' + fmtMoney(basePay(g)) + ' = visit pay ' + fmtMoney(g.l) + ' + non-visit pay ' + fmtMoney(g.nv) + ' - paid time off already in the report ' + fmtMoney(g.pto || 0) +
+  return 'Total pay ' + fmtMoney(totalPay(g)) + ' (includes overtime ' + fmtMoney(g.op) + ', ' + fmtPct(otShareOfPay(g), 1) + ' of pay). Base pay ' + fmtMoney(basePay(g)) + ' = visit pay ' + fmtMoney(g.l) + ' + non-visit pay ' + fmtMoney(g.nv) + ' - paid time off already in the report ' + fmtMoney(g.pto || 0) +
     '. Burden ' + fmtPct(load(), 0) + ' of base: ' + BURDEN_PARTS.map(function (b) { return b[1].toLowerCase() + ' ' + fmtPct(burdenPart(b[0]), 0) + ' (' + fmtMoney(basePay(g) * burdenPart(b[0])) + ')'; }).join(', ') +
-    '. Loaded labor ' + fmtMoney(laborCost(g)) + ' on revenue ' + fmtMoney(g.r) + '. Set the rates in Targets.';
+    '. Total comp (loaded) ' + fmtMoney(laborCost(g)) + ' on revenue ' + fmtMoney(g.r) + '. Set the rates in Targets.';
 }
 function otPrem(g) { return g.op * OT_PREMIUM_SHARE; }
 function otShare(g) { return div(g.oh, g.h + g.nh); }
@@ -1519,17 +1521,18 @@ function renderBranch() {
     var c = A.byBlast.cur[i], p = A.byBlast.prev[i];
     var ob = M.branchOffice[i], solo = ob >= 0 && M.officeBranches[ob] === 1 && A.bud.ok;
     var bR = null; if (solo) { bR = 0; A.rw.forEach(function (w) { bR += M.bud.r[ob * M.weeks.length + w]; }); }
-    rows.push({ name: nm, office: ob >= 0 ? officeName(M.offices[ob]) + (M.officeBranches[ob] > 1 ? ' (' + M.officeBranches[ob] + ')' : '') : '', br: bR, bvd: bR != null ? g.r - bR : null, bvp: bR ? chg(g.r, bR) : null, state: M.states[M.branchState[i]], dl: dlPct(g), nv: g.nv, otp: otPrem(g), v: g.v, vwk: g.v / nwk, dv: chg(c.v, p.v), r: g.r, gm: div(g.r - g.l, g.r), rpv: div(g.r, g.v), real: div(g.r, g.x), cl: g.cl, vpc: div(g.v, g.cw), cz: M.cz.b.get(L + '|' + i) || null, mr: div(g.mv, g.v + g.mv), mrr: g.mr });
+    rows.push({ tp: totalPay(g), otsp: otShareOfPay(g), tc: laborCost(g), name: nm, office: ob >= 0 ? officeName(M.offices[ob]) + (M.officeBranches[ob] > 1 ? ' (' + M.officeBranches[ob] + ')' : '') : '', br: bR, bvd: bR != null ? g.r - bR : null, bvp: bR ? chg(g.r, bR) : null, state: M.states[M.branchState[i]], dl: dlPct(g), nv: g.nv, otp: otPrem(g), v: g.v, vwk: g.v / nwk, dv: chg(c.v, p.v), r: g.r, gm: div(g.r - g.l, g.r), rpv: div(g.r, g.v), real: div(g.r, g.x), cl: g.cl, vpc: div(g.v, g.cw), cz: M.cz.b.get(L + '|' + i) || null, mr: div(g.mv, g.v + g.mv), mrr: g.mr });
   });
   var t = A.tot;
-  var total = { name: 'Total', office: '', br: A.bud.ok ? A.bud.tot.r : null, bvd: A.bud.ok ? t.r - A.bud.tot.r : null, bvp: A.bud.ok ? chg(t.r, A.bud.tot.r) : null, state: '', dl: dlPct(t), nv: t.nv, otp: otPrem(t), v: t.v, vwk: t.v / nwk, dv: P >= 0 ? chg(A.wk.v[L], A.wk.v[P]) : null, r: t.r, gm: div(t.r - t.l, t.r), rpv: div(t.r, t.v), real: div(t.r, t.x), cl: t.cl, vpc: div(t.v, t.cw), cz: A.cz[L] || null, mr: div(t.mv, t.v + t.mv), mrr: t.mr };
+  var total = { tp: totalPay(t), otsp: otShareOfPay(t), tc: laborCost(t), name: 'Total', office: '', br: A.bud.ok ? A.bud.tot.r : null, bvd: A.bud.ok ? t.r - A.bud.tot.r : null, bvp: A.bud.ok ? chg(t.r, A.bud.tot.r) : null, state: '', dl: dlPct(t), nv: t.nv, otp: otPrem(t), v: t.v, vwk: t.v / nwk, dv: P >= 0 ? chg(A.wk.v[L], A.wk.v[P]) : null, r: t.r, gm: div(t.r - t.l, t.r), rpv: div(t.r, t.v), real: div(t.r, t.x), cl: t.cl, vpc: div(t.v, t.cw), cz: A.cz[L] || null, mr: div(t.mv, t.v + t.mv), mrr: t.mr };
   table($('#c-branch .body'), 'branch', [
     { k: 'name', label: 'Branch', txt: true, nm: true }, { k: 'state', label: 'State', txt: true }, { k: 'office', label: 'Budget office', txt: true, title: 'NetSuite department the branch budgets under; (n) = branches sharing it' },
     { k: 'v', label: 'Visits', fmt: fmtInt }, { k: 'vwk', label: 'Per wk', fmt: function (v) { return fmtInt(v); } }, { k: 'dv', label: 'WoW', html: function (r) { return chip(r.dv, true); } },
     { k: 'r', label: 'Revenue', fmt: fmtUsd0 }, { k: 'br', label: 'Budget revenue', fmt: function (v) { return v == null ? 'in office' : fmtUsd0(v); }, title: 'Shown where the branch is its own budget office. Shared offices are in Budget vs actual by office.' },
     { k: 'bvd', label: 'Var $', fmt: function (v) { return v == null ? '–' : fmtUsd0(v); } }, { k: 'bvp', label: 'Var %', html: function (r) { return chip(r.bvp, true); }, csv: function (v) { return v; } },
     { k: 'gm', label: 'Margin', fmt: function (v) { return fmtPct(v); } }, { k: 'dl', label: 'Direct labor %', fmt: function (v) { return fmtPct(v); }, title: 'Base pay x (1 + burden) / revenue' },
-    { k: 'nv', label: 'Non-visit pay', fmt: fmtUsd0 }, { k: 'otp', label: 'OT premium', fmt: function (v) { return v ? fmtUsd0(v) : '–'; } }, { k: 'rpv', label: 'Rev/visit', fmt: function (v) { return fmtMoney(v, false); } },
+    { k: 'tp', label: 'Total pay', fmt: fmtUsd0, title: 'Visit pay + non-visit pay, including overtime' }, { k: 'otsp', label: 'OT % of pay', fmt: function (v) { return v ? fmtPct(v, 1) : '–'; } },
+    { k: 'tc', label: 'Total comp (loaded)', fmt: fmtUsd0, title: 'Base pay x (1 + burden)' }, { k: 'nv', label: 'Non-visit pay', fmt: fmtUsd0 }, { k: 'otp', label: 'OT premium', fmt: function (v) { return v ? fmtUsd0(v) : '–'; } }, { k: 'rpv', label: 'Rev/visit', fmt: function (v) { return fmtMoney(v, false); } },
     { k: 'real', label: 'Realisation', fmt: function (v) { return fmtPct(v); } }, { k: 'cl', label: 'Clinicians', fmt: fmtInt, title: 'Distinct clinicians with a visit in range' }, { k: 'vpc', label: 'Visits/clin/wk', title: 'Visits per clinician in each week they worked, averaged', fmt: function (v) { return fmtNum(v, 1); } },
     { k: 'cz', label: 'Clients last wk', fmt: fmtInt }, { k: 'mr', label: 'Missed rate', fmt: function (v) { return fmtPct(v); } }, { k: 'mrr', label: 'Rev at risk', fmt: fmtUsd0 }
   ], rows, { sortKey: 'v', total: total, avg: 'Average per branch', csvName: 'branches' });
@@ -1546,11 +1549,11 @@ function renderOffice() {
     if (!g.v && !br) return;
     rows.push({ name: officeName(M.offices[o]), state: M.officeState[o] >= 0 ? M.states[M.officeState[o]] : M.offices[o].split('|')[0], nb: M.officeBranches[o],
       v: g.v, bv: bv, vvar: chg(g.v, bv), r: g.r, br: br, rvd: g.r - br, rvp: chg(g.r, br), rpv: div(g.r, g.v), brpv: div(br, bv),
-      gm: div(g.r - g.l, g.r), bgm: div(bgp, br), dl: dlPct(g), cl: g.cl, vpc: div(g.v, g.cw) });
+      gm: div(g.r - g.l, g.r), bgm: div(bgp, br), dl: dlPct(g), tp: totalPay(g), otsp: otShareOfPay(g), tc: laborCost(g), cl: g.cl, vpc: div(g.v, g.cw) });
   });
   var t = A.tot, bt = A.bud.tot;
   var tb = A.bud.offices.reduce(function (a, o) { return a + M.officeBranches[o]; }, 0);
-  var total = { name: 'Total', state: '', nb: tb, v: t.v, bv: bt.v, vvar: chg(t.v, bt.v), r: t.r, br: bt.r, rvd: t.r - bt.r, rvp: chg(t.r, bt.r), rpv: div(t.r, t.v), brpv: div(bt.r, bt.v), gm: div(t.r - t.l, t.r), bgm: div(bt.gp, bt.r), dl: dlPct(t), cl: t.cl, vpc: div(t.v, t.cw) };
+  var total = { name: 'Total', state: '', nb: tb, v: t.v, bv: bt.v, vvar: chg(t.v, bt.v), r: t.r, br: bt.r, rvd: t.r - bt.r, rvp: chg(t.r, bt.r), rpv: div(t.r, t.v), brpv: div(bt.r, bt.v), gm: div(t.r - t.l, t.r), bgm: div(bt.gp, bt.r), dl: dlPct(t), tp: totalPay(t), otsp: otShareOfPay(t), tc: laborCost(t), cl: t.cl, vpc: div(t.v, t.cw) };
   sub.textContent = 'Each office is a NetSuite department; Texas offices combine their N and S branches. Budget is the month spread over its weekdays. Clinician GM is revenue minus clinician pay; budget GM is facility level and fully loaded, so it runs lower by design.' +
     (A.bud.partial ? ' ' + (A.rw.length - bt.wk) + ' week' + (A.rw.length - bt.wk > 1 ? 's' : '') + ' in range fall outside the budget years (' + M.bud.years.join(', ') + ') and are compared on actuals only.' : '') +
     (reportRamp().length ? ' The range includes weeks before a state moved fully onto this report, so its variance reads low.' : '') +
@@ -1560,7 +1563,9 @@ function renderOffice() {
     { k: 'v', label: 'Visits', fmt: fmtInt }, { k: 'bv', label: 'Budget visits', fmt: fmtInt }, { k: 'vvar', label: 'Visits var %', html: function (r) { return chip(r.vvar, true); }, csv: function (v) { return v; } },
     { k: 'r', label: 'Revenue', fmt: fmtUsd0 }, { k: 'br', label: 'Budget revenue', fmt: fmtUsd0 }, { k: 'rvd', label: 'Var $', fmt: fmtUsd0 }, { k: 'rvp', label: 'Var %', html: function (r) { return chip(r.rvp, true); }, csv: function (v) { return v; } },
     { k: 'rpv', label: 'Rev/visit', fmt: function (v) { return fmtMoney(v, false); } }, { k: 'brpv', label: 'Budget rev/visit', fmt: function (v) { return fmtMoney(v, false); } },
-    { k: 'gm', label: 'Clinician GM', fmt: function (v) { return fmtPct(v); } }, { k: 'bgm', label: 'Budget GM (facility)', fmt: function (v) { return fmtPct(v); } }, { k: 'dl', label: 'Direct labor %', fmt: function (v) { return fmtPct(v); } },
+    { k: 'gm', label: 'Clinician GM', fmt: function (v) { return fmtPct(v); } }, { k: 'bgm', label: 'Budget GM (facility)', fmt: function (v) { return fmtPct(v); } },
+    { k: 'tp', label: 'Total pay', fmt: fmtUsd0, title: 'Visit pay + non-visit pay, including overtime' }, { k: 'otsp', label: 'OT % of pay', fmt: function (v) { return v ? fmtPct(v, 1) : '–'; } }, { k: 'tc', label: 'Total comp (loaded)', fmt: fmtUsd0 },
+    { k: 'dl', label: 'Direct labor %', fmt: function (v) { return fmtPct(v); } },
     { k: 'cl', label: 'Clinicians', fmt: fmtInt }, { k: 'vpc', label: 'Visits/clin/wk', fmt: function (v) { return fmtNum(v, 1); } }
   ], rows, { sortKey: 'r', total: total, avg: 'Average per office', csvName: 'office_budget' });
 }
@@ -1613,7 +1618,7 @@ function clinicianRows() {
     // productivity band applies to full-time (or salaried) clinicians with enough active weeks
     var held = comp === 'Salary' || (comp === 'Untagged' && emp === 'Full Time');
     var prod = !held ? 'Not held to band' : A.clinWeeks[i] < (+T.prodMinWeeks || 0) ? 'Under ' + (+T.prodMinWeeks) + ' wks' : vpw < +T.prodLow ? 'Below band' : vpw > +T.prodHigh ? 'Above band' : 'In band';
-    rows.push({ name: nm, branch: A.homeB[i] >= 0 ? M.branches[A.homeB[i]] : '', disc: A.homeD[i] >= 0 ? M.discs[A.homeD[i]] : '', emp: emp, comp: comp, wks: A.clinWeeks[i], v: g.v, vpw: vpw, h: g.h, r: g.r, l: g.l, nv: g.nv, dm: div(g.r - g.l, g.r), cost: cost, m: m, rpv: div(g.r, g.v), ppv: div(g.l, g.v), dl: dlPct(g), oh: g.oh, otp: otPrem(g), mv: g.mv, mr: div(g.mv, g.v + g.mv), gap: gap, flag: flag, prod: prod, rated: rated, below: rated && be != null && m < be });
+    rows.push({ name: nm, branch: A.homeB[i] >= 0 ? M.branches[A.homeB[i]] : '', disc: A.homeD[i] >= 0 ? M.discs[A.homeD[i]] : '', emp: emp, comp: comp, wks: A.clinWeeks[i], v: g.v, vpw: vpw, h: g.h, r: g.r, l: g.l, nv: g.nv, tp: totalPay(g), otsp: otShareOfPay(g), dm: div(g.r - g.l, g.r), cost: cost, m: m, rpv: div(g.r, g.v), ppv: div(g.l, g.v), dl: dlPct(g), oh: g.oh, otp: otPrem(g), mv: g.mv, mr: div(g.mv, g.v + g.mv), gap: gap, flag: flag, prod: prod, rated: rated, below: rated && be != null && m < be });
   });
   return { rows: rows, be: be, burden: burden, minV: minV };
 }
@@ -1662,15 +1667,16 @@ function renderClinicians() {
     { k: 'prod', label: 'Productivity', txt: true, html: function (r) { var c = r.prod === 'Below band' ? 'bad' : r.prod === 'In band' ? 'good' : r.prod === 'Above band' ? 'warn' : ''; return r.prod ? '<span class="flag ' + c + '">' + esc(r.prod) + '</span>' : ''; }, csv: function (v, r) { return r.prod; } },
     { k: 'h', label: 'Hours', fmt: function (v) { return fmtNum(v, 0); } },
     { k: 'r', label: 'Revenue', fmt: fmtUsd0 }, { k: 'l', label: 'Visit pay', fmt: fmtUsd0 }, { k: 'nv', label: 'Non-visit pay', fmt: fmtUsd0, title: 'Supervision, PTO, meetings, training, stipends, unbilled segments' },
-    { k: 'dm', label: 'Direct margin', fmt: function (v) { return fmtPct(v); }, title: 'Revenue minus visit pay' }, { k: 'cost', label: 'Loaded labor', fmt: fmtUsd0, title: 'Base pay x (1 + burden)' },
-    { k: 'm', label: 'Loaded margin', fmt: function (v) { return fmtPct(v); }, title: 'Revenue minus loaded labor. Ranks the watchlist and the break-even gap.' }, { k: 'dl', label: 'Direct labor %', fmt: function (v) { return fmtPct(v); }, title: 'Loaded labor / revenue' },
+    { k: 'tp', label: 'Total pay', fmt: fmtUsd0, title: 'Visit pay + non-visit pay, including overtime' }, { k: 'otsp', label: 'OT % of pay', fmt: function (v) { return v ? fmtPct(v, 1) : '–'; } },
+    { k: 'dm', label: 'Direct margin', fmt: function (v) { return fmtPct(v); }, title: 'Revenue minus visit pay' }, { k: 'cost', label: 'Total comp (loaded)', fmt: fmtUsd0, title: 'Base pay (total pay less PTO lines) x (1 + burden)' },
+    { k: 'm', label: 'Loaded margin', fmt: function (v) { return fmtPct(v); }, title: 'Revenue minus total comp (loaded). Ranks the watchlist and the break-even gap.' }, { k: 'dl', label: 'Direct labor %', fmt: function (v) { return fmtPct(v); }, title: 'Total comp (loaded) / revenue' },
     { k: 'rpv', label: 'Rev/visit', fmt: function (v) { return fmtMoney(v, false); } }, { k: 'ppv', label: 'Pay/visit', fmt: function (v) { return fmtMoney(v, false); } },
     { k: 'oh', label: 'OT hrs', fmt: function (v) { return v ? fmtNum(v, 1) : '–'; } }, { k: 'otp', label: 'OT premium', fmt: function (v) { return v ? fmtUsd0(v) : '–'; } },
     { k: 'mr', label: 'Missed rate', fmt: function (v) { return fmtPct(v); } }, { k: 'gap', label: 'Gap', fmt: function (v) { return v ? fmtUsd0(v) : '–'; } },
     { k: 'flag', label: 'Flag', txt: true, html: function (r) { return r.flag ? '<span class="flag warn">' + esc(r.flag) + '</span>' : (r.below ? '<span class="flag bad">Below break-even</span>' : ''); }, csv: function (v, r) { return r.flag || (r.below ? 'Below break-even' : ''); } }
   ], list, { sortKey: cr.be != null ? 'gap' : 'r', limit: UI.more_clin || q ? 0 : 50, avg: 'Average per clinician', csvName: 'clinicians' });
 }
-function clinTip(r) { return '<div class="th">' + esc(r.name) + '</div>' + tr('Home branch', esc(r.branch)) + tr('Credential', esc(r.disc)) + tr('Employment / comp', esc(r.emp + ' / ' + r.comp)) + tr('Visits per week', fmtNum(r.vpw, 1)) + tr('Visits', fmtInt(r.v)) + tr('Revenue', fmtUsd0(r.r)) + tr('Visit pay', fmtUsd0(r.l)) + tr('Loaded labor', fmtUsd0(r.cost)) + tr('Direct / loaded margin', fmtPct(r.dm) + ' / ' + fmtPct(r.m)) + tr('Rev / pay per visit', fmtMoney(r.rpv, false) + ' / ' + fmtMoney(r.ppv, false)) + (r.gap ? tr('Contribution gap', fmtUsd0(r.gap)) : ''); }
+function clinTip(r) { return '<div class="th">' + esc(r.name) + '</div>' + tr('Home branch', esc(r.branch)) + tr('Credential', esc(r.disc)) + tr('Employment / comp', esc(r.emp + ' / ' + r.comp)) + tr('Visits per week', fmtNum(r.vpw, 1)) + tr('Visits', fmtInt(r.v)) + tr('Revenue', fmtUsd0(r.r)) + tr('Total pay (incl. OT)', fmtUsd0(r.tp)) + tr('Total comp (loaded)', fmtUsd0(r.cost)) + tr('Direct / loaded margin', fmtPct(r.dm) + ' / ' + fmtPct(r.m)) + tr('Rev / pay per visit', fmtMoney(r.rpv, false) + ' / ' + fmtMoney(r.ppv, false)) + (r.gap ? tr('Contribution gap', fmtUsd0(r.gap)) : ''); }
 
 function renderMissed() {
   var rw = A.rw, vals = rw.map(function (w) { return weekVal(w, 'miss'); });

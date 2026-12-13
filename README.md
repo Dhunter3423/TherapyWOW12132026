@@ -95,6 +95,8 @@ FY2027 comes from the CO, TX, NV_ID and AZ 4Wall tabs (revenue, gross profit) an
 | Measure | Definition |
 | --- | --- |
 | Direct labor % | Base pay x (1 + labor burden) / revenue. Base pay is all clinician pay in the report (visit pay plus non-visit pay: supervision, meetings, training, stipends, unbilled segments) less the paid-time-off lines, because the PTO burden rate stands in for them. |
+| Total pay | Visit pay + non-visit pay, including overtime (the SLDR's Total Paid is regular plus overtime pay). Shown with OT % of pay in Clinician detail, Branch detail and Budget vs actual by office. Salary or guarantee top-ups paid outside the visit system, the actual incentive bonus and mileage are not in the SLDR. |
+| Total comp (loaded) | Base pay x (1 + labor burden): total pay less the paid-time-off lines, plus the burden. |
 | Labor burden | Set in Targets as % of base pay: taxes and benefits (default 15%), PTO (6%), holiday (1%), incentive bonus (3%), 25% in total. The report carries no holiday pay or incentive bonus, so those are added; its paid-time-off lines are taken out of base pay so PTO is not counted twice. |
 | Loaded margin | Revenue minus base pay x (1 + burden). Used for the clinician watchlist, break-even gap and margin distribution, and drawn on the margin chart. Equals 1 minus Direct labor %. |
 | Gross margin | Unchanged: revenue minus pay on counted visits (clinician level, direct wage). Shown as Direct margin in Clinician detail. The margin chart also shows clinician GM on all clinician pay. |
